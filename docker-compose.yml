@@ -1,0 +1,31 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: rendez_vous_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_DATABASE: ${DB_NAME:-rendez_vous}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD:-secret}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: rendez_vous_api
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${PORT:-8090}:${PORT:-8090}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

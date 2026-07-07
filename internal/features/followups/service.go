@@ -33,33 +33,33 @@ func NewService(repo Store, apptSvc appointmentBooker, n notifier.Emitter) *Serv
 	return &Service{repo: repo, apptSvc: apptSvc, notifier: n}
 }
 
-func (s *Service) List(doctorID uint, page, limit int) ([]FollowUpResponse, int64, error) {
+func (s *Service) List(doctorID uint, filters ListFilters, page, limit int) ([]FollowUpResponse, int64, error) {
 	if page < 1 {
 		page = 1
 	}
 	if limit < 1 || limit > 100 {
 		limit = 20
 	}
-	items, total, err := s.repo.FindByDoctorID(doctorID, page, limit)
+	items, total, err := s.repo.FindByDoctorIDFiltered(doctorID, filters, page, limit)
 	if err != nil {
 		return nil, 0, err
 	}
 	out := make([]FollowUpResponse, len(items))
 	for i, f := range items {
-		out[i] = toResponse(f)
+		out[i] = toResponseWithPatient(f)
 	}
 	return out, total, nil
 }
 
 func (s *Service) Get(id, doctorID uint) (*FollowUpResponse, error) {
-	f, err := s.repo.FindByID(id)
+	f, err := s.repo.FindByIDWithPatient(id)
 	if err != nil {
 		return nil, notFoundOrErr(err)
 	}
 	if f.DoctorID != doctorID {
 		return nil, ErrForbidden
 	}
-	resp := toResponse(*f)
+	resp := toResponseWithPatient(*f)
 	return &resp, nil
 }
 
@@ -83,9 +83,7 @@ func (s *Service) Create(doctorID, createdBy uint, req CreateFollowUpReq) (*Foll
 	if err := s.repo.Create(f); err != nil {
 		return nil, err
 	}
-	s.notifier.Emit(req.PatientID, "follow_up_created",
-		"Follow-up Created",
-		"Your doctor has created a follow-up for you.",
+	s.notifier.Emit(req.PatientID, "follow_up_created", nil,
 		map[string]interface{}{"follow_up_id": f.ID})
 	resp := toResponse(*f)
 	return &resp, nil
@@ -150,9 +148,7 @@ func (s *Service) ReserveAppointment(id, doctorID uint, req ReserveAppointmentRe
 	if err := s.repo.Save(f); err != nil {
 		return nil, err
 	}
-	s.notifier.Emit(f.PatientID, "follow_up_reserved",
-		"Follow-up Appointment Reserved",
-		"Your doctor has reserved an appointment for your follow-up.",
+	s.notifier.Emit(f.PatientID, "follow_up_reserved", nil,
 		map[string]interface{}{"follow_up_id": f.ID, "appointment_id": appt.ID})
 	resp := toResponse(*f)
 	return &resp, nil
@@ -201,4 +197,18 @@ func notFoundOrErr(err error) error {
 		return ErrNotFound
 	}
 	return err
+}
+
+// ── File methods ───────────────────────────────────────────────────────────
+
+func (s *Service) GetFiles(followUpID uint) ([]FollowUpFile, error) {
+	return s.repo.GetFiles(followUpID)
+}
+
+func (s *Service) StoreFile(file *FollowUpFile) error {
+	return s.repo.StoreFile(file)
+}
+
+func (s *Service) DeleteFile(id uint) (*FollowUpFile, error) {
+	return s.repo.DeleteFile(id)
 }

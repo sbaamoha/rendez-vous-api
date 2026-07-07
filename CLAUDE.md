@@ -93,7 +93,7 @@ Each feature follows: `model.go`, `repository.go`, `service.go`, `handler.go`, `
 
 ## Auth Design
 
-- Access token (15 min) + refresh token (7 days) — both in **httpOnly cookies**.
+- Access token (7 days) + refresh token (7 days) — both in **httpOnly cookies**.
 - Refresh tokens stored in `refresh_tokens` table for revocation on logout.
 - `POST /api/v1/auth/refresh` issues new access token (no rotation).
 - `POST /api/v1/auth/logout` deletes DB record and clears both cookies.

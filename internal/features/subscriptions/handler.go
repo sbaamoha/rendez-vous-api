@@ -23,7 +23,7 @@ func (h *Handler) GetSubscription(c *gin.Context) {
 	userID := c.MustGet("user_id").(uint)
 	doc, err := h.docRepo.FindByUserID(userID)
 	if err != nil {
-		response.NotFound(c, "doctor profile not found")
+		response.InternalError(c)
 		return
 	}
 	sub, err := h.svc.GetCurrentSubscription(doc.ID)

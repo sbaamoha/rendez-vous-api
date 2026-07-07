@@ -9,16 +9,18 @@ import (
 	"github.com/sba/rendez-vous-api/internal/features/secretaries"
 	"github.com/sba/rendez-vous-api/internal/shared/response"
 	"github.com/sba/rendez-vous-api/internal/shared/roles"
+	"github.com/sba/rendez-vous-api/internal/shared/secaudit"
 )
 
 type Handler struct {
-	svc     *Service
-	docRepo *doctors.Repository
-	secRepo *secretaries.Repository
+	svc      *Service
+	docRepo  *doctors.Repository
+	secRepo  *secretaries.Repository
+	secAudit secaudit.Logger
 }
 
-func NewHandler(svc *Service, docRepo *doctors.Repository, secRepo *secretaries.Repository) *Handler {
-	return &Handler{svc: svc, docRepo: docRepo, secRepo: secRepo}
+func NewHandler(svc *Service, docRepo *doctors.Repository, secRepo *secretaries.Repository, secAudit secaudit.Logger) *Handler {
+	return &Handler{svc: svc, docRepo: docRepo, secRepo: secRepo, secAudit: secAudit}
 }
 
 func (h *Handler) resolveDoctorID(c *gin.Context) (uint, bool) {
@@ -28,14 +30,14 @@ func (h *Handler) resolveDoctorID(c *gin.Context) (uint, bool) {
 	case roles.Doctor:
 		doc, err := h.docRepo.FindByUserID(userID)
 		if err != nil {
-			response.NotFound(c, "doctor profile not found")
+			response.InternalError(c)
 			return 0, false
 		}
 		return doc.ID, true
 	case roles.Secretary:
 		sec, err := h.secRepo.FindByUserID(userID)
 		if err != nil {
-			response.NotFound(c, "secretary profile not found")
+			response.InternalError(c)
 			return 0, false
 		}
 		return sec.DoctorID, true
@@ -94,6 +96,8 @@ func (h *Handler) Create(c *gin.Context) {
 		response.InternalError(c)
 		return
 	}
+	h.auditIfSecretary(c, doctorID, "vacation.created", "vacation", vac.ID,
+		req.StartDate+" – "+req.EndDate)
 	response.Created(c, vac)
 }
 
@@ -124,5 +128,12 @@ func (h *Handler) Cancel(c *gin.Context) {
 		response.InternalError(c)
 		return
 	}
+	h.auditIfSecretary(c, doctorID, "vacation.cancelled", "vacation", uint(id), "")
 	response.OK(c, vac)
+}
+
+func (h *Handler) auditIfSecretary(c *gin.Context, doctorID uint, action, entityType string, entityID uint, detail string) {
+	if c.MustGet("user_role").(string) == roles.Secretary {
+		h.secAudit.Log(c.MustGet("user_id").(uint), doctorID, action, entityType, entityID, detail)
+	}
 }

@@ -29,6 +29,7 @@ type Doctor struct {
 	AveragePatientDurationMinutes *int           `json:"average_patient_duration_minutes,omitempty"`
 	IsActive                      bool           `gorm:"not null;default:false" json:"is_active"`
 	IsVerified                    bool           `gorm:"not null;default:false" json:"is_verified"`
+	ProfileVisits                 int            `gorm:"default:0" json:"-"`
 	CreatedAt                     time.Time      `json:"created_at"`
 	UpdatedAt                     time.Time      `json:"updated_at"`
 	DeletedAt                     gorm.DeletedAt `gorm:"index" json:"-"`

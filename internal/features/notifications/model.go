@@ -12,6 +12,7 @@ const (
 	EventVacationApptCancelled  = "vacation_appointment_cancelled"
 	EventFollowUpCreated        = "follow_up_created"
 	EventFollowUpReserved       = "follow_up_reserved"
+	EventAppointmentReminder    = "appointment_reminder"
 
 	PlatformIOS     = "ios"
 	PlatformAndroid = "android"

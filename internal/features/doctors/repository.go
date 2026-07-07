@@ -30,10 +30,13 @@ type marketplaceRow struct {
 	ClinicID                      *uint    `gorm:"column:clinic_id"`
 	FirstName                     string   `gorm:"column:first_name"`
 	LastName                      string   `gorm:"column:last_name"`
+	UserAvatarURL                 *string  `gorm:"column:user_avatar_url"`
 	SpecialtyName                 *string  `gorm:"column:specialty_name"`
+	SpecialtyNameAr               *string  `gorm:"column:specialty_name_ar"`
 	ClinicName                    *string  `gorm:"column:clinic_name"`
 	ClinicAddress                 *string  `gorm:"column:clinic_address"`
 	ClinicPhone                   *string  `gorm:"column:clinic_phone"`
+	ClinicPhotoURL                *string  `gorm:"column:clinic_photo_url"`
 	Latitude                      *float64 `gorm:"column:latitude"`
 	Longitude                     *float64 `gorm:"column:longitude"`
 	WilayaID                      *uint    `gorm:"column:wilaya_id"`
@@ -46,10 +49,10 @@ const joinedSelect = `
     d.id AS doctor_id, d.user_id, d.display_name, d.bio, d.consultation_price,
     d.appointment_mode, d.queue_capacity, d.average_patient_duration_minutes,
     d.is_active, d.is_verified, d.specialty_id, d.clinic_id,
-    u.first_name, u.last_name,
-    s.name AS specialty_name,
+    u.first_name, u.last_name, u.avatar_url AS user_avatar_url,
+    s.name AS specialty_name, s.name_ar AS specialty_name_ar,
     c.name AS clinic_name, c.address AS clinic_address, c.phone AS clinic_phone,
-    c.latitude, c.longitude,
+    c.photo_url AS clinic_photo_url, c.latitude, c.longitude,
     w.id AS wilaya_id, w.name AS wilaya_name,
     com.id AS commune_id, com.name AS commune_name
 `
@@ -66,9 +69,7 @@ func (r *Repository) joinedBase() *gorm.DB {
 }
 
 func (r *Repository) FindPublic(f Filters) ([]marketplaceRow, error) {
-	q := r.joinedBase().
-		Where("d.is_active = ? AND d.is_verified = ?", true, true).
-		Where("EXISTS (SELECT 1 FROM doctor_subscriptions ds WHERE ds.doctor_id = d.id AND ds.status = 'active' AND ds.end_date >= CURDATE())")
+	q := r.joinedBase().Where("d.is_active = ? AND d.is_verified = ?", true, true)
 
 	if f.Name != "" {
 		like := fmt.Sprintf("%%%s%%", f.Name)
@@ -119,6 +120,18 @@ func (r *Repository) FindByUserIDWithDetails(userID uint) (*marketplaceRow, erro
 	return &row, nil
 }
 
+func (r *Repository) FindByDoctorIDWithDetails(id uint) (*marketplaceRow, error) {
+	var row marketplaceRow
+	err := r.joinedBase().Where("d.id = ?", id).Scan(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	if row.DoctorID == 0 {
+		return nil, gorm.ErrRecordNotFound
+	}
+	return &row, nil
+}
+
 func (r *Repository) FindByUserID(userID uint) (*Doctor, error) {
 	var d Doctor
 	if err := r.db.Where("user_id = ?", userID).First(&d).Error; err != nil {
@@ -135,10 +148,70 @@ func (r *Repository) FindByID(id uint) (*Doctor, error) {
 	return &d, nil
 }
 
+func (r *Repository) FindAll(page, limit int) ([]marketplaceRow, int64, error) {
+	var total int64
+	r.db.Model(&Doctor{}).Where("deleted_at IS NULL").Count(&total)
+
+	offset := (page - 1) * limit
+	var rows []marketplaceRow
+	err := r.joinedBase().Offset(offset).Limit(limit).Scan(&rows).Error
+	return rows, total, err
+}
+
 func (r *Repository) Create(d *Doctor) error {
 	return r.db.Create(d).Error
 }
 
 func (r *Repository) Save(d *Doctor) error {
 	return r.db.Save(d).Error
+}
+
+func (r *Repository) IncrementProfileVisits(id uint) error {
+	return r.db.Model(&Doctor{}).Where("id = ?", id).
+		UpdateColumn("profile_visits", gorm.Expr("profile_visits + 1")).Error
+}
+
+func (r *Repository) FindMostVisited(limit int) ([]marketplaceRow, error) {
+	var rows []marketplaceRow
+	err := r.joinedBase().
+		Where("d.is_active = ? AND d.is_verified = ?", true, true).
+		Order("d.profile_visits DESC").
+		Limit(limit).
+		Scan(&rows).Error
+	return rows, err
+}
+
+func (r *Repository) FindHighestRated(limit int) ([]marketplaceRow, error) {
+	var rows []marketplaceRow
+	err := r.joinedBase().
+		Where("d.is_active = ? AND d.is_verified = ?", true, true).
+		Joins("LEFT JOIN reviews rev ON rev.doctor_id = d.id").
+		Group("d.id, d.user_id, d.display_name, d.bio, d.consultation_price, d.appointment_mode, d.queue_capacity, d.average_patient_duration_minutes, d.is_active, d.is_verified, d.specialty_id, d.clinic_id, u.first_name, u.last_name, u.avatar_url, s.name, s.name_ar, c.name, c.address, c.phone, c.photo_url, c.latitude, c.longitude, w.id, w.name, com.id, com.name").
+		Order("CASE WHEN AVG(rev.rating) IS NULL THEN 1 ELSE 0 END, AVG(rev.rating) DESC").
+		Limit(limit).
+		Scan(&rows).Error
+	return rows, err
+}
+
+type doctorRatingStats struct {
+	DoctorAvg   float64
+	DoctorCount int64
+	ClinicAvg   *float64
+	ClinicCount int64
+}
+
+func (r *Repository) RatingStatsForDoctor(doctorID uint) (*doctorRatingStats, error) {
+	var stats doctorRatingStats
+	err := r.db.Table("reviews").
+		Select(`
+			COALESCE(AVG(rating), 0) AS doctor_avg,
+			COUNT(*) AS doctor_count,
+			AVG(clinic_rating) AS clinic_avg,
+			COUNT(clinic_rating) AS clinic_count`).
+		Where("doctor_id = ?", doctorID).
+		Scan(&stats).Error
+	if err != nil {
+		return nil, err
+	}
+	return &stats, nil
 }

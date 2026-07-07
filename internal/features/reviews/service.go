@@ -54,6 +54,7 @@ func (s *Service) Create(patientID, apptID uint, req CreateReviewReq) (*ReviewRe
 		PatientID:     patientID,
 		DoctorID:      doctorID,
 		Rating:        req.Rating,
+		ClinicRating:  req.ClinicRating,
 		Comment:       req.Comment,
 	}
 	if err := s.repo.Create(rev); err != nil {
@@ -83,9 +84,10 @@ func (s *Service) ListByDoctor(doctorID uint, page, limit int) ([]ReviewResponse
 
 func toReviewResponse(r Review) ReviewResponse {
 	return ReviewResponse{
-		ID:        r.ID,
-		Rating:    r.Rating,
-		Comment:   r.Comment,
-		CreatedAt: r.CreatedAt.Format(time.RFC3339),
+		ID:           r.ID,
+		Rating:       r.Rating,
+		ClinicRating: r.ClinicRating,
+		Comment:      r.Comment,
+		CreatedAt:    r.CreatedAt.Format(time.RFC3339),
 	}
 }

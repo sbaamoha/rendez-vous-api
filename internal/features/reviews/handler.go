@@ -35,7 +35,7 @@ func (h *Handler) CreateReview(c *gin.Context) {
 		case errors.Is(err, ErrNotCompleted), errors.Is(err, ErrAlreadyReviewed):
 			response.BadRequest(c, err.Error())
 		default:
-			response.BadRequest(c, err.Error())
+			response.InternalError(c)
 		}
 		return
 	}

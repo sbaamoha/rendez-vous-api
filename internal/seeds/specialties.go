@@ -9,7 +9,7 @@ import (
 
 type specialtySeed struct {
 	NameFr string
-	NameAr string
+	NameAr string 
 }
 
 var specialtyData = []specialtySeed{

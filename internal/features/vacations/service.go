@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/sba/rendez-vous-api/internal/features/appointments"
+	"github.com/sba/rendez-vous-api/internal/features/doctors"
 	"github.com/sba/rendez-vous-api/internal/shared/notifier"
 )
 
@@ -17,6 +18,9 @@ var (
 	ErrNotFound         = errors.New("vacation not found")
 	ErrAlreadyCancelled = errors.New("vacation is already cancelled")
 	ErrForbidden        = errors.New("action not allowed")
+	ErrNotOnVacation    = errors.New("doctor is not currently on vacation")
+	ErrAlreadyWatching  = errors.New("already subscribed to vacation notifications")
+	ErrNotWatching      = errors.New("not subscribed to vacation notifications")
 )
 
 // AppointmentVacationHandler provides the appointment operations needed by the vacation service.
@@ -26,13 +30,14 @@ type AppointmentVacationHandler interface {
 }
 
 type Service struct {
-	repo     Store
-	apptRepo AppointmentVacationHandler
-	notifier notifier.Emitter
+	repo       Store
+	apptRepo   AppointmentVacationHandler
+	doctorRepo *doctors.Repository
+	notifier   notifier.Emitter
 }
 
-func NewService(repo Store, apptRepo AppointmentVacationHandler, n notifier.Emitter) *Service {
-	return &Service{repo: repo, apptRepo: apptRepo, notifier: n}
+func NewService(repo Store, apptRepo AppointmentVacationHandler, doctorRepo *doctors.Repository, n notifier.Emitter) *Service {
+	return &Service{repo: repo, apptRepo: apptRepo, doctorRepo: doctorRepo, notifier: n}
 }
 
 func (s *Service) List(doctorID uint) ([]VacationResponse, error) {
@@ -58,10 +63,11 @@ func (s *Service) Preview(doctorID uint, req CreateVacationReq) (*PreviewRespons
 	affected := make([]AffectedAppointment, len(rows))
 	for i, r := range rows {
 		affected[i] = AffectedAppointment{
-			ID:        r.ID,
-			PatientID: r.PatientID,
-			Date:      r.Date,
-			Status:    r.Status,
+			ID:              r.ID,
+			PatientID:       r.PatientID,
+			ClinicPatientID: r.ClinicPatientID,
+			Date:            r.Date,
+			Status:          r.Status,
 		}
 	}
 	return &PreviewResponse{AffectedCount: len(rows), Appointments: affected}, nil
@@ -86,10 +92,7 @@ func (s *Service) Create(doctorID uint, req CreateVacationReq) (*VacationRespons
 		return nil, err
 	}
 	for _, pid := range patientIDs {
-		s.notifier.Emit(pid, "vacation_appointment_cancelled",
-			"Appointment Cancelled",
-			"Your appointment has been cancelled due to a doctor vacation.",
-			nil)
+		s.notifier.Emit(pid, "vacation_appointment_cancelled", nil, nil)
 	}
 
 	v := &Vacation{
@@ -124,8 +127,52 @@ func (s *Service) Cancel(id, doctorID uint) (*VacationResponse, error) {
 	if err := s.repo.Save(v); err != nil {
 		return nil, err
 	}
+	today := time.Now().Format("2006-01-02")
+	if blocked, err := s.repo.IsDateBlocked(doctorID, today); err == nil && !blocked {
+		notifyDoctorBack(s.repo, s.doctorRepo, s.notifier, doctorID)
+	}
 	resp := toVacationResponse(*v)
 	return &resp, nil
+}
+
+func (s *Service) SubscribeWatch(patientID, doctorID uint) error {
+	if _, err := s.doctorRepo.FindByID(doctorID); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrNotFound
+		}
+		return err
+	}
+	today := time.Now().Format("2006-01-02")
+	blocked, err := s.repo.IsDateBlocked(doctorID, today)
+	if err != nil {
+		return err
+	}
+	if !blocked {
+		return ErrNotOnVacation
+	}
+	has, err := s.repo.HasWatch(patientID, doctorID)
+	if err != nil {
+		return err
+	}
+	if has {
+		return ErrAlreadyWatching
+	}
+	return s.repo.CreateWatch(&VacationWatch{PatientID: patientID, DoctorID: doctorID})
+}
+
+func (s *Service) UnsubscribeWatch(patientID, doctorID uint) error {
+	has, err := s.repo.HasWatch(patientID, doctorID)
+	if err != nil {
+		return err
+	}
+	if !has {
+		return ErrNotWatching
+	}
+	return s.repo.DeleteWatch(patientID, doctorID)
+}
+
+func (s *Service) WatchStatus(patientID, doctorID uint) (bool, error) {
+	return s.repo.HasWatch(patientID, doctorID)
 }
 
 func parseDateRange(startStr, endStr string) (time.Time, time.Time, error) {

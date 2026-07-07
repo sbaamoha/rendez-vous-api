@@ -4,20 +4,34 @@ import (
 	"encoding/json"
 	"log"
 	"time"
+
+	"github.com/sba/rendez-vous-api/internal/shared/notifier"
 )
+
+type userLangReader interface {
+	PreferredLanguage(userID uint) (string, error)
+}
 
 type Service struct {
 	repo     Store
 	provider PushProvider
+	users    userLangReader
 }
 
-func NewService(repo Store, provider PushProvider) *Service {
-	return &Service{repo: repo, provider: provider}
+func NewService(repo Store, provider PushProvider, users userLangReader) *Service {
+	return &Service{repo: repo, provider: provider, users: users}
 }
 
 // Emit implements notifier.Emitter. It runs in a goroutine so callers are never blocked.
-func (s *Service) Emit(userID uint, eventType, title, body string, data map[string]interface{}) {
+func (s *Service) Emit(userID uint, eventType string, params map[string]string, data map[string]interface{}) {
 	go func() {
+		lang := "ar"
+		if s.users != nil {
+			if l, err := s.users.PreferredLanguage(userID); err == nil {
+				lang = l
+			}
+		}
+		title, body := notifier.Translate(eventType, lang, params)
 		var dataStr *string
 		if data != nil {
 			b, _ := json.Marshal(data)

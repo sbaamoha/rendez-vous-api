@@ -1,0 +1,1585 @@
+{
+  "info": {
+    "name": "Rendez-vous API",
+    "description": "Medical appointment platform API. Base URL: http://localhost:8090/api/v1\n\nAuth uses httpOnly cookies — Postman handles them automatically. Make sure \"Automatically follow redirects\" and cookie saving is enabled in Postman settings.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8090/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "doctorId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "appointmentId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "familyMemberId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "followUpId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "vacationId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Yacine\",\n  \"last_name\": \"Hamidi\",\n  \"email\": \"yacine@example.com\",\n  \"phone\": \"+213555123456\",\n  \"password\": \"secret123\",\n  \"role\": \"patient\"\n}"
+            },
+            "description": "Register a new account. At least one of email or phone required. role: patient | doctor"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Cookies are saved automatically by Postman"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doctor@rendezvous.dz\",\n  \"password\": \"password\"\n}"
+            },
+            "description": "Login with email or phone. Sets access_token and refresh_token cookies (7 days each).\n\nDemo accounts (password: 'password'):\n- admin@rendezvous.dz\n- doctor@rendezvous.dz\n- secretary@rendezvous.dz\n- patient@rendezvous.dz"
+          }
+        },
+        {
+          "name": "Login (patient)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient@rendezvous.dz\",\n  \"password\": \"password\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "Issues a new access_token cookie. Call when you get a 401."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Revokes refresh token and clears both cookies."
+          }
+        },
+        {
+          "name": "Get current user (me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "description": "Returns the authenticated user's profile."
+          }
+        },
+        {
+          "name": "Update profile (me)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/me",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Yacine\",\n  \"last_name\": \"Hamidi\",\n  \"email\": \"new@example.com\",\n  \"phone\": \"+213555999000\"\n}"
+            },
+            "description": "All fields optional. Returns updated user object. 409 if email/phone taken."
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/forgot-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "forgot-password"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verify Reset Code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"code\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/verify-reset-code",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "verify-reset-code"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reset_token\": \"abc123\",\n  \"password\": \"newSecurePass1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/reset-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"oldSecret123\",\n  \"new_password\": \"newSecret456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "change-password"
+              ]
+            },
+            "description": "🔒 Any authenticated user. Changes password. Requires current password to be correct."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reference Data (Public)",
+      "item": [
+        {
+          "name": "List specialties",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/specialties"
+          }
+        },
+        {
+          "name": "List wilayas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/wilayas"
+          }
+        },
+        {
+          "name": "List communes",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/communes?wilaya_id=16",
+              "query": [
+                {
+                  "key": "wilaya_id",
+                  "value": "16"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Marketplace (Public)",
+      "item": [
+        {
+          "name": "List doctors",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/doctors?page=1&limit=20",
+              "query": [
+                {
+                  "key": "name",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "specialty_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "wilaya_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "commune_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "appointment_mode",
+                  "value": "datetime",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Paginated marketplace. Filters: name, specialty_id, wilaya_id, commune_id, appointment_mode (datetime|queue), page, limit."
+          }
+        },
+        {
+          "name": "Get doctor by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctors/{{doctorId}}"
+          }
+        },
+        {
+          "name": "Get doctor reviews",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/doctors/{{doctorId}}/reviews?page=1&limit=20",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get available slots",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/doctors/{{doctorId}}/available-slots?date=2026-08-15",
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-08-15"
+                }
+              ]
+            },
+            "description": "datetime mode → available_slots: [\"09:00\",\"09:30\",...]\nqueue mode → queue_info: {capacity, current_count, available}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Doctor Console — Profile",
+      "item": [
+        {
+          "name": "Get profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctor-console/profile",
+            "description": "🔒 doctor. Auto-creates profile on first call."
+          }
+        },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/doctor-console/profile",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"display_name\": \"Dr. Karim Benali\",\n  \"bio\": \"Spécialiste en cardiologie avec 15 ans d'expérience.\",\n  \"consultation_price\": 2500.0,\n  \"appointment_mode\": \"datetime\",\n  \"queue_capacity\": null,\n  \"average_patient_duration_minutes\": 20,\n  \"specialty_id\": 1\n}"
+            },
+            "description": "🔒 doctor. All fields optional."
+          }
+        },
+        {
+          "name": "Upsert clinic",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/doctor-console/clinic",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Clinique Benali\",\n  \"address\": \"12 Rue Didouche Mourad, Alger\",\n  \"phone\": \"+213 21 000 000\",\n  \"wilaya_id\": 16,\n  \"commune_id\": 101,\n  \"latitude\": 36.7372,\n  \"longitude\": 3.0865\n}"
+            },
+            "description": "🔒 doctor. Creates or updates the clinic."
+          }
+        },
+        {
+          "name": "Get stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctor-console/stats",
+            "description": "🔒 doctor or secretary. Returns today_total, today_pending, today_approved, this_week_total, total_completed."
+          }
+        },
+        {
+          "name": "Upload clinic photo",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "",
+                  "description": "JPEG or PNG, max 5 MB"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/doctor-console/clinic/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doctor-console",
+                "clinic",
+                "photo"
+              ]
+            },
+            "description": "🔒 doctor. Upload a clinic photo (multipart/form-data). Doctor must have a clinic linked first."
+          }
+        },
+        {
+          "name": "List secretary activity logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/doctor-console/secretary-logs?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doctor-console",
+                "secretary-logs"
+              ],
+              "query": [
+                {
+                  "key": "secretary_user_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "action",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "entity_type",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "🔒 doctor. Paginated audit trail of every mutating action the secretary performed on behalf of this doctor. Filter by secretary_user_id, action, or entity_type."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Doctor Console — Secretaries",
+      "item": [
+        {
+          "name": "List secretaries",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctor-console/secretaries",
+            "description": "🔒 doctor."
+          }
+        },
+        {
+          "name": "Create secretary",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/secretaries",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Amina\",\n  \"last_name\": \"Kaci\",\n  \"email\": \"amina@clinic.dz\",\n  \"phone\": \"+213555999888\",\n  \"password\": \"secret123\"\n}"
+            },
+            "description": "🔒 doctor. Creates a user with role=secretary linked to this doctor."
+          }
+        },
+        {
+          "name": "Delete secretary",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/doctor-console/secretaries/1",
+            "description": "🔒 doctor."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Doctor Console — Working Hours",
+      "item": [
+        {
+          "name": "Get working hours",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctor-console/working-hours",
+            "description": "🔒 doctor. day_of_week: 0=Sun, 1=Mon, ..., 6=Sat."
+          }
+        },
+        {
+          "name": "Replace working hours",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/doctor-console/working-hours",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shifts\": [\n    { \"day_of_week\": 0, \"start_time\": \"08:00\", \"end_time\": \"12:00\", \"is_enabled\": false },\n    { \"day_of_week\": 1, \"start_time\": \"08:00\", \"end_time\": \"12:00\", \"is_enabled\": true },\n    { \"day_of_week\": 1, \"start_time\": \"14:00\", \"end_time\": \"18:00\", \"is_enabled\": true },\n    { \"day_of_week\": 2, \"start_time\": \"08:00\", \"end_time\": \"17:00\", \"is_enabled\": true },\n    { \"day_of_week\": 3, \"start_time\": \"08:00\", \"end_time\": \"17:00\", \"is_enabled\": true },\n    { \"day_of_week\": 4, \"start_time\": \"08:00\", \"end_time\": \"17:00\", \"is_enabled\": true },\n    { \"day_of_week\": 6, \"start_time\": \"09:00\", \"end_time\": \"12:00\", \"is_enabled\": true }\n  ]\n}"
+            },
+            "description": "🔒 doctor. Atomically replaces all shifts. No overlaps allowed per day."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointments — Patient",
+      "item": [
+        {
+          "name": "Request appointment (datetime)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/appointments/request",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor_id\": {{doctorId}},\n  \"date\": \"2026-08-15\",\n  \"time\": \"10:00\",\n  \"notes\": \"Douleur thoracique.\"\n}"
+            },
+            "description": "🔒 patient. For datetime mode: time required. For queue mode: omit time."
+          }
+        },
+        {
+          "name": "Request appointment (queue)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/appointments/request",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor_id\": {{doctorId}},\n  \"date\": \"2026-08-15\",\n  \"notes\": \"Consultation générale.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My appointments",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/appointments/my?page=1&limit=20",
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true
+                },
+                {
+                  "key": "date",
+                  "value": "2026-08-15",
+                  "disabled": true
+                },
+                {
+                  "key": "mode",
+                  "value": "datetime",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "🔒 patient. Filters: status, date (YYYY-MM-DD), mode, page, limit."
+          }
+        },
+        {
+          "name": "Get appointment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}",
+            "description": "🔒 patient."
+          }
+        },
+        {
+          "name": "Cancel appointment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/cancel",
+            "description": "🔒 patient. Allowed from pending, approved, rescheduled."
+          }
+        },
+        {
+          "name": "Accept reschedule (doctor-proposed)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/accept-reschedule",
+            "description": "🔒 patient. Moves rescheduled → approved, copies doctor's proposed dates."
+          }
+        },
+        {
+          "name": "Reject reschedule (doctor-proposed)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/reject-reschedule",
+            "description": "🔒 patient. Moves rescheduled → cancelled."
+          }
+        },
+        {
+          "name": "Request reschedule (patient-initiated)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/request-reschedule",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-08-20\",\n  \"time\": \"14:00\"\n}"
+            },
+            "description": "🔒 patient. Allowed from pending or approved. Sets reschedule_initiated_by=patient. Doctor approves via the approve endpoint."
+          }
+        },
+        {
+          "name": "Share consent",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/share-consent",
+            "description": "🔒 patient. Sets consent_shared_at on the appointment."
+          }
+        },
+        {
+          "name": "Leave review",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/review",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Excellent médecin, très professionnel.\"\n}"
+            },
+            "description": "🔒 patient. Only for completed appointments. One review per appointment."
+          }
+        },
+        {
+          "name": "Revoke consent",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/{{appointmentId}}/revoke-consent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "{{appointmentId}}",
+                "revoke-consent"
+              ]
+            },
+            "description": "🔒 patient. Revoke previously granted medical-record access for this appointment."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointments — Doctor/Secretary Console",
+      "item": [
+        {
+          "name": "List appointments",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/doctor-console/appointments?page=1&limit=20",
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true
+                },
+                {
+                  "key": "date",
+                  "value": "2026-08-15",
+                  "disabled": true
+                },
+                {
+                  "key": "mode",
+                  "value": "datetime",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "🔒 doctor or secretary."
+          }
+        },
+        {
+          "name": "Get appointment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctor-console/appointments/{{appointmentId}}",
+            "description": "🔒 doctor or secretary."
+          }
+        },
+        {
+          "name": "Approve",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/appointments/{{appointmentId}}/approve",
+            "description": "🔒 doctor or secretary. pending → approved. Also approves patient-initiated reschedule (copies proposed dates)."
+          }
+        },
+        {
+          "name": "Reject",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/appointments/{{appointmentId}}/reject",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Créneaux complets pour cette période.\"\n}"
+            },
+            "description": "🔒 doctor or secretary. pending → rejected."
+          }
+        },
+        {
+          "name": "Reschedule (doctor-proposed)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/appointments/{{appointmentId}}/reschedule",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-08-20\",\n  \"time\": \"14:00\"\n}"
+            },
+            "description": "🔒 doctor or secretary. pending|approved → rescheduled. Patient must accept or reject."
+          }
+        },
+        {
+          "name": "Complete",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/appointments/{{appointmentId}}/complete",
+            "description": "🔒 doctor or secretary. approved → completed."
+          }
+        },
+        {
+          "name": "No-show",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/appointments/{{appointmentId}}/no-show",
+            "description": "🔒 doctor or secretary. approved → no_show."
+          }
+        },
+        {
+          "name": "Cancel",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/appointments/{{appointmentId}}/cancel",
+            "description": "🔒 doctor or secretary."
+          }
+        },
+        {
+          "name": "Send ready",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/appointments/{{appointmentId}}/send-ready",
+            "description": "🔒 doctor or secretary. Notifies patient the doctor is ready."
+          }
+        },
+        {
+          "name": "Create appointment (manual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": 4,\n  \"date\": \"2026-08-15\",\n  \"time\": \"10:00\",\n  \"notes\": \"Walk-in patient\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/doctor-console/appointments/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doctor-console",
+                "appointments",
+                "create"
+              ]
+            },
+            "description": "🔒 doctor or secretary. Creates an appointment directly for a patient with status approved immediately."
+          }
+        },
+        {
+          "name": "Search patients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/doctor-console/patients?name=Yacine&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doctor-console",
+                "patients"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Yacine"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "🔒 doctor or secretary. Search registered patients by name for manual appointment/follow-up creation."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient — Medical Profile",
+      "item": [
+        {
+          "name": "Get medical profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/patient/medical-profile",
+            "description": "🔒 patient. Returns empty object if not set yet — never 404."
+          }
+        },
+        {
+          "name": "Update medical profile",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/patient/medical-profile",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"blood_type\": \"A+\",\n  \"allergies\": \"Pénicilline, pollen\",\n  \"chronic_conditions\": \"Hypertension\",\n  \"current_medications\": \"Amlodipine 5mg\",\n  \"emergency_contact_name\": \"Fatima Hamidi\",\n  \"emergency_contact_phone\": \"+213555000111\"\n}"
+            },
+            "description": "🔒 patient. All fields optional. Upserts — safe to call multiple times."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient — Family Members",
+      "item": [
+        {
+          "name": "List family members",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/patient/family-members",
+            "description": "🔒 patient."
+          }
+        },
+        {
+          "name": "Add family member",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/patient/family-members",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Nour Hamidi\",\n  \"relation\": \"child\",\n  \"date_of_birth\": \"2015-03-10\",\n  \"gender\": \"female\",\n  \"notes\": \"Allergie aux noix\"\n}"
+            },
+            "description": "🔒 patient. full_name and relation required. gender: male | female | other."
+          }
+        },
+        {
+          "name": "Delete family member",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/patient/family-members/{{familyMemberId}}",
+            "description": "🔒 patient. Soft-deletes. 404 if not found or not owned by patient."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vacations",
+      "item": [
+        {
+          "name": "List vacations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctor-console/vacations",
+            "description": "🔒 doctor or secretary."
+          }
+        },
+        {
+          "name": "Preview vacation impact",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/vacations/preview",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-08-14\",\n  \"reason\": \"Congé annuel\"\n}"
+            },
+            "description": "🔒 doctor or secretary. Shows which appointments will be cancelled — does not cancel them."
+          }
+        },
+        {
+          "name": "Create vacation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/vacations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-08-14\",\n  \"reason\": \"Congé annuel\"\n}"
+            },
+            "description": "🔒 doctor or secretary. Immediately cancels all active appointments in range. Irreversible."
+          }
+        },
+        {
+          "name": "Cancel vacation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/vacations/{{vacationId}}/cancel",
+            "description": "🔒 doctor or secretary. Does NOT restore cancelled appointments."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Follow-ups",
+      "item": [
+        {
+          "name": "List follow-ups",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/doctor-console/follow-ups?page=1&limit=20",
+              "query": [
+                {
+                  "key": "status",
+                  "value": "open",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "🔒 doctor or secretary. status: open | reserved | completed | cancelled."
+          }
+        },
+        {
+          "name": "Get follow-up",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctor-console/follow-ups/{{followUpId}}",
+            "description": "🔒 doctor or secretary."
+          }
+        },
+        {
+          "name": "Create follow-up",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/follow-ups",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": 4,\n  \"appointment_id\": 1,\n  \"title\": \"Suivi post-consultation\",\n  \"note\": \"Vérifier la tension artérielle.\",\n  \"next_follow_up_date\": \"2026-08-03\"\n}"
+            },
+            "description": "🔒 doctor or secretary. appointment_id optional."
+          }
+        },
+        {
+          "name": "Update follow-up",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/doctor-console/follow-ups/{{followUpId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Suivi mis à jour\",\n  \"note\": \"Nouveau commentaire.\",\n  \"next_follow_up_date\": \"2026-09-01\"\n}"
+            },
+            "description": "🔒 doctor or secretary. All fields optional. Pass empty string for next_follow_up_date to clear it."
+          }
+        },
+        {
+          "name": "Reserve appointment for follow-up",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/follow-ups/{{followUpId}}/reserve-appointment",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-08-03\",\n  \"time\": \"10:00\"\n}"
+            },
+            "description": "🔒 doctor or secretary. Runs full booking validation. Sets status=reserved."
+          }
+        },
+        {
+          "name": "Complete follow-up",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/follow-ups/{{followUpId}}/complete",
+            "description": "🔒 doctor or secretary."
+          }
+        },
+        {
+          "name": "Cancel follow-up",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/doctor-console/follow-ups/{{followUpId}}/cancel",
+            "description": "🔒 doctor or secretary."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "item": [
+        {
+          "name": "Get current subscription (doctor)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctor-console/subscription",
+            "description": "🔒 doctor. 404 if no active subscription."
+          }
+        },
+        {
+          "name": "List plans (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/subscription-plans",
+            "description": "🔒 admin."
+          }
+        },
+        {
+          "name": "Create plan (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/subscription-plans",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pro\",\n  \"price\": 5000,\n  \"duration_days\": 30,\n  \"features\": \"{\\\"analytics\\\":true}\"\n}"
+            },
+            "description": "🔒 admin."
+          }
+        },
+        {
+          "name": "Update plan (admin)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/subscription-plans/1",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 4500,\n  \"is_active\": false\n}"
+            },
+            "description": "🔒 admin. All fields optional."
+          }
+        },
+        {
+          "name": "Assign subscription to doctor (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/doctors/{{doctorId}}/subscription",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan_id\": 1,\n  \"start_date\": \"2026-07-01\"\n}"
+            },
+            "description": "🔒 admin. end_date calculated from plan duration_days."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Register device token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/notifications/device-token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]\",\n  \"platform\": \"ios\"\n}"
+            },
+            "description": "🔒 any authenticated user. platform: ios | android | web."
+          }
+        },
+        {
+          "name": "List notifications",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/notifications?page=1&limit=20",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "🔒 any authenticated user. Paginated, newest first."
+          }
+        },
+        {
+          "name": "Mark notification as read",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/read",
+            "description": "🔒 any authenticated user."
+          }
+        },
+        {
+          "name": "Mark all notifications as read",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/notifications/read-all",
+            "description": "🔒 any authenticated user."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient — Medical Documents",
+      "item": [
+        {
+          "name": "List Documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/patient/documents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "patient",
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload Document",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "name",
+                  "value": "Radiographie thoracique",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/patient/documents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "patient",
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Document",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/patient/documents/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "patient",
+                "documents",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Doctor Console — Patient Records",
+      "item": [
+        {
+          "name": "Get Patient Medical Profile (Consent Required)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/doctor-console/patients/1/medical-profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "doctor-console",
+                "patients",
+                "1",
+                "medical-profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Patient Documents (Consent Required)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/doctor-console/patients/1/documents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "doctor-console",
+                "patients",
+                "1",
+                "documents"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Get analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "analytics"
+              ]
+            },
+            "description": "🔒 admin. Platform-wide statistics: users, doctors, appointments, subscriptions."
+          }
+        },
+        {
+          "name": "Verify doctor",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/doctors/{{doctorId}}/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "doctors",
+                "{{doctorId}}",
+                "verify"
+              ]
+            },
+            "description": "🔒 admin. Approve a doctor registration (sets is_verified=true, is_active=true)."
+          }
+        },
+        {
+          "name": "Reject doctor",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/doctors/{{doctorId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "doctors",
+                "{{doctorId}}",
+                "reject"
+              ]
+            },
+            "description": "🔒 admin. Reject a doctor registration (sets is_verified=false, is_active=false)."
+          }
+        },
+        {
+          "name": "Activate/deactivate doctor",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/doctors/{{doctorId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "doctors",
+                "{{doctorId}}",
+                "activate"
+              ]
+            },
+            "description": "🔒 admin. Enable or disable a doctor without changing verification status."
+          }
+        },
+        {
+          "name": "Create specialty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dermatologie\",\n  \"name_ar\": \"الأمراض الجلدية\",\n  \"description\": \"Spécialiste des maladies de la peau.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/specialties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "specialties"
+              ]
+            },
+            "description": "🔒 admin. Create a new medical specialty."
+          }
+        },
+        {
+          "name": "Update specialty",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dermatologie\",\n  \"name_ar\": \"الأمراض الجلدية\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/specialties/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "specialties",
+                "1"
+              ]
+            },
+            "description": "🔒 admin. Update a specialty. All fields optional."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8090/health",
+            "description": "No auth required."
+          }
+        }
+      ]
+    }
+  ]
+}

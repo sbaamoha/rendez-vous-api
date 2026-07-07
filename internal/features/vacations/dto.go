@@ -19,10 +19,11 @@ type VacationResponse struct {
 }
 
 type AffectedAppointment struct {
-	ID        uint    `json:"id"`
-	PatientID uint    `json:"patient_id"`
-	Date      string  `json:"date"`
-	Status    string  `json:"status"`
+	ID              uint    `json:"id"`
+	PatientID       *uint   `json:"patient_id,omitempty"`
+	ClinicPatientID *uint   `json:"clinic_patient_id,omitempty"`
+	Date            string  `json:"date"`
+	Status          string  `json:"status"`
 }
 
 type PreviewResponse struct {

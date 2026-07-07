@@ -6,6 +6,17 @@ import (
 	"gorm.io/gorm"
 )
 
+type FollowUpFile struct {
+	ID         uint      `gorm:"primaryKey" json:"id"`
+	FollowUpID uint      `gorm:"not null;index" json:"follow_up_id"`
+	Name       string    `gorm:"type:varchar(255);not null" json:"name"`
+	FilePath   string    `gorm:"type:varchar(500);not null" json:"-"`
+	FileURL    string    `gorm:"-" json:"file_url"`
+	MimeType   string    `gorm:"type:varchar(100);not null" json:"mime_type"`
+	SizeBytes  int64     `gorm:"not null" json:"size_bytes"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
 const (
 	StatusOpen      = "open"
 	StatusReserved  = "reserved"
